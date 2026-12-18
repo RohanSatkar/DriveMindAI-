@@ -12,6 +12,7 @@ services/
   auth-service/          # User registration and profile service
   template-node/         # Node.js (TypeScript) microservice template
   template-python/       # Python (FastAPI + gRPC) service template
+  vehicle-service/       # Vehicle profile CRUD and service record service
 database/
   migrations/            # PostgreSQL 16 SQL migrations
 infra/
