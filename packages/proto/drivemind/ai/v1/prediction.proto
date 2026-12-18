@@ -1,0 +1,54 @@
+syntax = "proto3";
+
+package drivemind.ai.v1;
+
+// PredictionService defines the internal gRPC contract between Node.js
+// application services and the Python FastAPI AI Prediction Engine.
+service PredictionService {
+  rpc ComputeHealthScore (HealthScoreRequest) returns (HealthScoreResponse);
+  rpc PredictComponentFailures (PredictionRequest) returns (PredictionResponse);
+}
+
+message TelemetrySnapshot {
+  double rpm = 1;
+  double speed_kmph = 2;
+  double coolant_temp_c = 3;
+  double engine_load_pct = 4;
+  double battery_voltage = 5;
+  repeated string active_dtc_codes = 6;
+}
+
+message HealthScoreRequest {
+  string vehicle_id = 1;
+  string vehicle_type = 2; // car | bike | ev
+  int32 odometer_km = 3;
+  TelemetrySnapshot latest_telemetry = 4;
+}
+
+message HealthScoreResponse {
+  string vehicle_id = 1;
+  int32 health_score = 2; // 0-100
+  string model_version = 3;
+  repeated string risk_drivers = 4;
+}
+
+message PredictionRequest {
+  string vehicle_id = 1;
+  int32 odometer_km = 2;
+  TelemetrySnapshot latest_telemetry = 3;
+}
+
+message ComponentPrediction {
+  string component = 1; // battery | brakes | tires | engine_oil | coolant | timing_belt | transmission
+  double failure_probability = 2; // 0-100
+  int32 estimated_days_to_failure = 3;
+  double confidence_low = 4;
+  double confidence_high = 5;
+}
+
+message PredictionResponse {
+  string vehicle_id = 1;
+  string model_version = 2;
+  repeated ComponentPrediction predictions = 3;
+}
+

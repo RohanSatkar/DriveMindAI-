@@ -1,0 +1,41 @@
+# Planning, specs, and internal reference docs
+project-management/
+docs/
+*.pdf
+
+# Dependencies
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Build and test artifacts
+dist/
+build/
+coverage/
+.pytest_cache/
+*.tsbuildinfo
+
+# Generated proto outputs (keep .proto sources, ignore compiled artifacts if needed)
+services/template-python/app/*_pb2.py
+services/template-python/app/*_pb2_grpc.py
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Terraform state
+*.tfstate
+*.tfstate.*
+.terraform/
+
+# OS and IDE files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
