@@ -6,6 +6,7 @@ Backend services, database schemas, and shared gRPC contracts for the DriveMind 
 
 ```text
 packages/
+  auth-policy/           # Shared RBAC and subscription tier entitlement helpers
   proto/                 # Shared Protobuf / gRPC service definitions
 services/
   auth-service/          # User registration and profile service
