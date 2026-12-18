@@ -2,6 +2,17 @@ import crypto from 'node:crypto';
 import http from 'node:http';
 import { z } from 'zod';
 import { InMemoryUserStore } from './store.js';
+import { TokenManager, verifyPkceChallenge } from './tokens.js';
+
+const IssueTokenSchema = z.object({
+  user_id: z.string().uuid(),
+  code_verifier: z.string().min(43).max(128),
+  code_challenge: z.string().min(43).max(128),
+});
+
+const RefreshTokenSchema = z.object({
+  refresh_token: z.string().min(16),
+});
 
 const RegisterSchema = z
   .object({
@@ -56,13 +67,62 @@ function sendJson(res: http.ServerResponse, status: number, body: unknown, trace
   res.end(JSON.stringify(body));
 }
 
-export function createAuthServer(store = new InMemoryUserStore()) {
+export function createAuthServer(
+  store = new InMemoryUserStore(),
+  tokenManager = new TokenManager(process.env.JWT_SIGNING_SECRET ?? 'dev-only-secret-change-in-vault'),
+) {
   return http.createServer(async (req, res) => {
     const traceId = (req.headers['x-trace-id'] as string) || crypto.randomUUID();
     const url = new URL(req.url ?? '/', 'http://localhost');
 
     if (req.method === 'GET' && url.pathname === '/healthz') {
       return sendJson(res, 200, { status: 'ok', service: 'auth-service', trace_id: traceId }, traceId);
+    }
+
+    if (req.method === 'POST' && url.pathname === '/v1/auth/token/issue') {
+      let body: unknown;
+      try {
+        body = await readJson(req);
+      } catch {
+        return sendJson(res, 400, { title: 'Invalid JSON', status: 400, detail: 'Malformed JSON' }, traceId, true);
+      }
+      const parsed = IssueTokenSchema.safeParse(body);
+      if (!parsed.success) {
+        return sendJson(res, 400, { title: 'Validation Error', status: 400, detail: 'Invalid token request' }, traceId, true);
+      }
+      if (!verifyPkceChallenge(parsed.data.code_verifier, parsed.data.code_challenge)) {
+        return sendJson(res, 401, { title: 'Unauthorized', status: 401, detail: 'PKCE verification failed' }, traceId, true);
+      }
+      const user = store.findById(parsed.data.user_id);
+      if (!user) {
+        return sendJson(res, 404, { title: 'Not Found', status: 404, detail: 'User not found' }, traceId, true);
+      }
+      return sendJson(res, 200, tokenManager.issueSession(user), traceId);
+    }
+
+    if (req.method === 'POST' && url.pathname === '/v1/auth/token/refresh') {
+      let body: unknown;
+      try {
+        body = await readJson(req);
+      } catch {
+        return sendJson(res, 400, { title: 'Invalid JSON', status: 400, detail: 'Malformed JSON' }, traceId, true);
+      }
+      const parsed = RefreshTokenSchema.safeParse(body);
+      if (!parsed.success) {
+        return sendJson(res, 400, { title: 'Validation Error', status: 400, detail: 'Missing refresh_token' }, traceId, true);
+      }
+      try {
+        const rotated = tokenManager.rotateRefreshToken(parsed.data.refresh_token);
+        return sendJson(res, 200, rotated, traceId);
+      } catch (err) {
+        return sendJson(
+          res,
+          401,
+          { title: 'Unauthorized', status: 401, detail: err instanceof Error ? err.message : 'Invalid refresh token' },
+          traceId,
+          true,
+        );
+      }
     }
 
     if (req.method === 'POST' && url.pathname === '/v1/auth/register') {
