@@ -8,6 +8,7 @@ Backend services, database schemas, and shared gRPC contracts for the DriveMind 
 packages/
   proto/                 # Shared Protobuf / gRPC service definitions
 services/
+  auth-service/          # User registration and profile service
   template-node/         # Node.js (TypeScript) microservice template
   template-python/       # Python (FastAPI + gRPC) service template
 database/
@@ -46,3 +47,4 @@ python -m venv services/template-python/.venv
 services/template-python/.venv/Scripts/pip install -r services/template-python/requirements.txt
 PYTHONPATH=services/template-python services/template-python/.venv/Scripts/pytest services/template-python/tests -v
 ```
+

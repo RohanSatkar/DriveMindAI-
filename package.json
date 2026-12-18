@@ -2,13 +2,13 @@
   "name": "drivemind-ai",
   "private": true,
   "version": "1.0.0",
-  "description": "DriveMind AI — AI-Powered Vehicle Intelligence Platform",
+  "description": "DriveMind - Vehicle Intelligence Platform",
   "workspaces": [
     "packages/*",
-    "services/template-node"
+    "services/*"
   ],
   "scripts": {
-    "test:node": "npm --workspace=services/template-node test"
+    "test:node": "npm --workspace=services/template-node test",
+    "test:auth": "npm --workspace=services/auth-service test"
   }
 }
-
