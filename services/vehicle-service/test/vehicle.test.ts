@@ -63,5 +63,7 @@ describe('vehicle-service CRUD, tier limits, and service records', () => {
     assert.equal(store.emittedEvents[0].topic, 'service.completed');
 
     server.close();
+    server.closeAllConnections();
   });
 });
+

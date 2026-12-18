@@ -2,6 +2,11 @@ import crypto from 'node:crypto';
 import http from 'node:http';
 import { z } from 'zod';
 import { InMemoryVehicleStore } from './store.js';
+import { VinDecoderService } from './vinDecoder.js';
+
+const DecodeVinSchema = z.object({
+  vin: z.string().min(1).max(32),
+});
 
 type SubscriptionTier = 'free' | 'pro' | 'fleet';
 const FREE_MAX_VEHICLES = 2;
@@ -58,7 +63,10 @@ function sendJson(res: http.ServerResponse, status: number, body: unknown, trace
   res.end(JSON.stringify(body));
 }
 
-export function createVehicleServer(store = new InMemoryVehicleStore()) {
+export function createVehicleServer(
+  store = new InMemoryVehicleStore(),
+  vinDecoder = new VinDecoderService(),
+) {
   return http.createServer(async (req, res) => {
     const traceId = (req.headers['x-trace-id'] as string) || crypto.randomUUID();
     const url = new URL(req.url ?? '/', 'http://localhost');
@@ -72,6 +80,31 @@ export function createVehicleServer(store = new InMemoryVehicleStore()) {
 
     if (!userId) {
       return sendJson(res, 401, { title: 'Unauthorized', status: 401, detail: 'Missing user identity' }, traceId, true);
+    }
+
+    if (req.method === 'POST' && url.pathname === '/v1/vehicles/decode-vin') {
+      let body: unknown;
+      try {
+        body = await readJson(req);
+      } catch {
+        return sendJson(res, 400, { title: 'Invalid JSON', status: 400, detail: 'Malformed JSON' }, traceId, true);
+      }
+      const parsed = DecodeVinSchema.safeParse(body);
+      if (!parsed.success) {
+        return sendJson(res, 400, { title: 'Validation Error', status: 400, detail: 'Missing vin' }, traceId, true);
+      }
+      try {
+        const decoded = await vinDecoder.decode(parsed.data.vin);
+        return sendJson(res, 200, decoded, traceId);
+      } catch (err) {
+        return sendJson(
+          res,
+          400,
+          { title: 'Invalid VIN', status: 400, detail: err instanceof Error ? err.message : 'Invalid VIN' },
+          traceId,
+          true,
+        );
+      }
     }
 
     if (url.pathname === '/v1/vehicles') {

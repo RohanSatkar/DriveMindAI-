@@ -111,3 +111,4 @@ export class InMemoryVehicleStore {
     return this.serviceRecords.get(vehicleId) ?? [];
   }
 }
+
